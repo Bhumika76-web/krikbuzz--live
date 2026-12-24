@@ -81,3 +81,23 @@ ON predictions(match_id, match_cycle, innings, over_number);
 INSERT INTO matches (id, team_a, team_b)
 VALUES ('demo', 'India', 'Australia')
 ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS first_innings_score
+INTEGER DEFAULT NULL;
+
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS striker_index
+INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS non_striker_index
+INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS next_batter_index
+INTEGER NOT NULL DEFAULT 2;
+
+ALTER TABLE matches
+ADD COLUMN IF NOT EXISTS result
+TEXT DEFAULT NULL;

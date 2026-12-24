@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
+const matchRoutes = require("./routes/matchRoutes");
 
 require("dotenv").config();
 
@@ -27,6 +28,7 @@ app.get("/api/health", (req, res) => {
 
 // Authentication endpoints
 app.use("/api/auth", authRoutes);
+app.use("/api/matches", matchRoutes);
 
 // Unknown endpoint
 app.use((req, res) => {
