@@ -138,6 +138,29 @@ matchEvents.on(
     broadcastLeaderboard
 );
 
+function broadcastChat(event) {
+
+    for (const socket of wss.clients) {
+
+        if (
+            socket.readyState === WebSocket.OPEN &&
+            socket.matchId === event.matchId
+        ) {
+
+            if (socket.bufferedAmount > 1024 * 1024) {
+
+                socket.close(1013, "Client too slow");
+
+                continue;
+            }
+
+            socket.send(JSON.stringify(event));
+        }
+    }
+}
+
+matchEvents.on("chat", broadcastChat);
+
     const heartbeat = setInterval(() => {
         for (const socket of wss.clients) {
             if (!socket.isAlive) {
@@ -150,14 +173,19 @@ matchEvents.on(
         }
     }, 30000);
 
-    wss.on("close", () => {
-        clearInterval(heartbeat);
-        matchEvents.off("ball", broadcast);
-        matchEvents.off(
-    "leaderboard",
-    broadcastLeaderboard
-);
-    });
+   wss.on("close", () => {
+
+    clearInterval(heartbeat);
+
+    matchEvents.off("ball", broadcast);
+
+    matchEvents.off(
+        "leaderboard",
+        broadcastLeaderboard
+    );
+
+    matchEvents.off("chat", broadcastChat);
+});
 
     console.log("WebSocket server initialized");
 

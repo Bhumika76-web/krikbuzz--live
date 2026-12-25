@@ -1,4 +1,3 @@
-
 const express = require("express");
 
 const {
@@ -17,13 +16,17 @@ const {
     leaderboard
 } = require("../controllers/predictionController");
 
+const {
+    createMessage,
+    chatHistory
+} = require("../controllers/chatController");
+
 const router = express.Router();
 
-// Live cricket endpoints
 router.get("/", listMatches);
+
 router.get("/:id/balls", ballHistory);
 
-// Prediction endpoints
 router.post(
     "/:id/predictions",
     authenticate,
@@ -35,7 +38,17 @@ router.get(
     leaderboard
 );
 
-// Admin endpoint
+router.get(
+    "/:id/chat",
+    chatHistory
+);
+
+router.post(
+    "/:id/chat",
+    authenticate,
+    createMessage
+);
+
 router.post(
     "/:id/simulate",
     authenticate,
