@@ -1,3 +1,8 @@
+const {
+    settleOver,
+    getLeaderboard
+} = require("./predictionService");
+
 const pool = require("../db");
 const { EventEmitter } = require("events");
 
@@ -72,9 +77,9 @@ async function getBalls(matchId, since = 0) {
 
 async function simulateBall(matchId) {
     const client = await pool.connect();
-
     let event;
     let releaseError;
+    let settlement = null;
 
     try {
         await client.query("BEGIN");
@@ -280,6 +285,48 @@ async function simulateBall(matchId) {
             ]
         );
 
+        // Check whether the current over has finished.
+const overCompleted =
+    delivery.isLegal &&
+    updated.legal_balls % 6 === 0;
+
+// An innings can also end before six legal balls.
+const inningsEnded =
+    isInningsComplete(updated) ||
+    (
+        match.innings === 2 &&
+        updated.runs > match.first_innings_score
+    );
+
+if (overCompleted || inningsEnded) {
+    settlement = await settleOver(
+        client,
+        matchId,
+        match.match_cycle,
+        match.innings,
+        over
+    );
+}
+
+// Remove unplayed future-over predictions
+// when an innings finishes early.
+if (inningsEnded) {
+    await client.query(
+        `DELETE FROM predictions
+         WHERE match_id = $1
+           AND match_cycle = $2
+           AND innings = $3
+           AND over_number > $4
+           AND scored = FALSE`,
+        [
+            matchId,
+            match.match_cycle,
+            match.innings,
+            over
+        ]
+    );
+}
+
         await client.query("COMMIT");
 
         event = {
@@ -307,7 +354,32 @@ async function simulateBall(matchId) {
 
     matchEvents.emit("ball", event);
 
-    return event;
+// Fetch and broadcast updated rankings asynchronously.
+if (settlement && settlement.settledCount > 0) {
+    getLeaderboard(matchId)
+        .then((leaderboard) => {
+            matchEvents.emit("leaderboard", {
+                type: "leaderboard",
+                matchId,
+                settlement,
+                leaderboard
+            });
+
+            console.log(
+                `[PREDICTIONS] Over ${settlement.over} | ` +
+                `${settlement.totalRuns} runs | ` +
+                `${settlement.settledCount} predictions settled`
+            );
+        })
+        .catch((error) => {
+            console.error(
+                "Leaderboard broadcast error:",
+                error.message
+            );
+        });
+}
+
+return event;
 }
 
 module.exports = {
