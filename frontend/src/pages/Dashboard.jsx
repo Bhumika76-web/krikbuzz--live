@@ -4,23 +4,31 @@ import {
     Radio,
     LoaderCircle,
     AlertCircle,
-    Sparkles,
     WifiOff
 } from "lucide-react";
 
 import Navbar from "../components/layout/Navbar";
 
 import LiveScoreCard from "../components/match/LiveScoreCard";
-
 import Commentary from "../components/match/Commentary";
-
 import Scorecard from "../components/match/Scorecard";
-
 import MatchInsights from "../components/match/MatchInsights";
+import AdminControls from "../components/match/AdminControls";
+
+import PredictionPanel from "../components/predictions/PredictionPanel";
+import Leaderboard from "../components/predictions/Leaderboard";
+
+import LiveChat from "../components/chat/LiveChat";
+import AskAI from "../components/ai/AskAI";
 
 import useLiveMatch from "../hooks/useLiveMatch";
-
 import useAuth from "../hooks/useAuth";
+
+const tabs = [
+    { id: "commentary", label: "Commentary" },
+    { id: "scorecard", label: "Scorecard" },
+    { id: "chat", label: "Fan zone" }
+];
 
 export default function Dashboard() {
 
@@ -29,7 +37,10 @@ export default function Dashboard() {
         balls,
         connection,
         loading,
-        error
+        error,
+        leaderboardEvent,
+        chatEvents,
+        connectionVersion
     } = useLiveMatch("demo");
 
     const { sessionError } = useAuth();
@@ -70,10 +81,7 @@ export default function Dashboard() {
 
                 {sessionError && (
 
-                    <p
-                        role="alert"
-                        className="text-amber-300 text-sm mb-5"
-                    >
+                    <p role="alert" className="text-amber-300 text-sm mb-5">
 
                         {sessionError}
 
@@ -87,7 +95,7 @@ export default function Dashboard() {
                         className="mb-5 flex items-center gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-amber-300 text-sm"
                     >
 
-                        <WifiOff size={18} />
+                        <WifiOff size={18} className="shrink-0" />
 
                         {connection === "connecting"
 
@@ -105,7 +113,7 @@ export default function Dashboard() {
                         className="mb-5 flex items-center gap-3 bg-live/10 border border-live/20 rounded-xl p-4 text-rose-300 text-sm"
                     >
 
-                        <AlertCircle size={18} />
+                        <AlertCircle size={18} className="shrink-0" />
 
                         {error}
 
@@ -145,32 +153,18 @@ export default function Dashboard() {
 
                             <section className="lg:col-span-2 min-w-0">
 
-                                <div className="flex items-center gap-2 border-b border-border mb-5">
+                                <div className="flex items-center gap-1 sm:gap-2 border-b border-border mb-5 overflow-x-auto">
 
-                                    {[
-                                        {
-                                            id: "commentary",
-                                            label: "Commentary"
-                                        },
-                                        {
-                                            id: "scorecard",
-                                            label: "Scorecard"
-                                        }
-
-                                    ].map((tab) => (
+                                    {tabs.map((tab) => (
 
                                         <button
                                             key={tab.id}
                                             onClick={() => setActiveTab(tab.id)}
                                             aria-pressed={activeTab === tab.id}
-                                            className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
-
+                                            className={`px-3 sm:px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
                                                 activeTab === tab.id
-
                                                     ? "border-primary text-primary"
-
                                                     : "border-transparent text-muted hover:text-white"
-
                                             }`}
                                         >
 
@@ -181,11 +175,12 @@ export default function Dashboard() {
 
                                 </div>
 
-                                {activeTab === "commentary" ? (
+                                {activeTab === "commentary" && (
 
                                     <Commentary balls={balls} />
+                                )}
 
-                                ) : (
+                                {activeTab === "scorecard" && (
 
                                     <Scorecard
                                         match={match}
@@ -193,38 +188,43 @@ export default function Dashboard() {
                                     />
                                 )}
 
+                                <div hidden={activeTab !== "chat"}>
+
+                                    <LiveChat
+                                        matchId={match.id}
+                                        chatEvents={chatEvents}
+                                        connectionVersion={connectionVersion}
+                                    />
+
+                                </div>
+
+                                <div className="mt-6">
+
+                                    <AskAI matchId={match.id} />
+
+                                </div>
+
                             </section>
 
                             <aside className="space-y-5 min-w-0">
+
+                                <PredictionPanel
+                                    match={match}
+                                    connection={connection}
+                                />
+
+                                <Leaderboard
+                                    matchId={match.id}
+                                    leaderboardEvent={leaderboardEvent}
+                                    connectionVersion={connectionVersion}
+                                />
 
                                 <MatchInsights
                                     match={match}
                                     balls={balls}
                                 />
 
-                                <section className="rounded-2xl bg-ai/5 border border-ai/20 p-5">
-
-                                    <div className="flex items-center gap-2 text-ai">
-
-                                        <Sparkles size={19} />
-
-                                        <h2 className="font-semibold">
-
-                                            AI-powered cricket
-
-                                        </h2>
-
-                                    </div>
-
-                                    <p className="text-muted text-sm mt-3 leading-relaxed">
-
-                                        AI-assisted commentary is generated
-                                        from recorded match events without
-                                        interrupting the live score feed.
-
-                                    </p>
-
-                                </section>
+                                <AdminControls matchId={match.id} />
 
                             </aside>
 

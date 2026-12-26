@@ -13,6 +13,11 @@ export default function useLiveMatch(matchId = "demo") {
     const [connection, setConnection] = useState("connecting");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [leaderboardEvent, setLeaderboardEvent] = useState(null);
+
+const [chatEvents, setChatEvents] = useState([]);
+
+const [connectionVersion, setConnectionVersion] = useState(0);
 
     useEffect(() => {
 
@@ -85,6 +90,7 @@ export default function useLiveMatch(matchId = "demo") {
                     attempts = 0;
 
                     setConnection("connected");
+                    setConnectionVersion((previous) => previous + 1);
                     setError("");
                     setLoading(false);
                 };
@@ -164,6 +170,27 @@ export default function useLiveMatch(matchId = "demo") {
                         });
                     }
 
+                    if (data.type === "leaderboard") {
+
+    setLeaderboardEvent(data);
+}
+
+if (data.type === "chat" && data.message) {
+
+    setChatEvents((previous) => {
+
+        if (
+            previous.some(
+                (message) => message.id === data.message.id
+            )
+        ) {
+            return previous;
+        }
+
+        return [...previous, data.message].slice(-100);
+    });
+}
+
                     if (data.type === "commentary") {
 
                         setBalls((previous) =>
@@ -227,10 +254,13 @@ export default function useLiveMatch(matchId = "demo") {
     }, [matchId]);
 
     return {
-        match,
-        balls,
-        connection,
-        loading,
-        error
-    };
+    match,
+    balls,
+    connection,
+    loading,
+    error,
+    leaderboardEvent,
+    chatEvents,
+    connectionVersion
+};
 }
