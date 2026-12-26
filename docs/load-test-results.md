@@ -1,59 +1,91 @@
-# WebSocket Load Test Results
+## Production Load Test — Connection-Aware Retest
 
-## Test Environment
+Date: 27 December 2026
 
-- Date: December 27, 2026
-- Environment: Local development
-- Backend: Node.js and Express
-- WebSocket library: ws
+### Environment
+
+- Backend: Render Free
 - Database: Neon PostgreSQL
+- Protocol: Secure WebSocket (WSS)
 - Concurrent clients: 50
-- Test duration: 30 seconds
-- Match ID: demo
+- Configured measurement window: 30 seconds
+- Actual measurement duration: 31,792 ms
 
-## Results
+### Testing Methodology
 
-| Metric | Result |
-|---|---:|
-| Requested clients | 50 |
-| Connected clients | 50 |
-| Complete deliveries | 12 |
-| Total successful ball receptions | 600 |
-| Incomplete deliveries | 0 |
-| Deliveries within 1-second spread | 12 |
-| Maximum broadcast spread | 3 ms |
-| Sequence gaps | 0 |
-| Duplicate deliveries | 0 |
-| Connection errors | 0 |
+The improved load test separates connection establishment,
+historical replay and steady-state broadcasting.
 
-## Final Result
+All 50 clients must connect and recover historical
+deliveries before the live broadcast measurement begins.
 
-TEST PASSED
+### Connection Results
 
-All 50 simultaneous clients received all 12
-observed ball events without missing or duplicate
-sequence numbers.
+- Connected clients: 50/50
+- Average connection time: 1457.12 ms
+- P95 connection time: 1432 ms
+- Maximum connection time: 7672 ms
 
-The maximum arrival-time spread across clients
-was 3 milliseconds.
+### Historical Replay Results
 
-## Reproduction
+- Expected deliveries: 9
+- Complete deliveries: 9
+- Successful ball receptions: 450
+- Missing deliveries: 0
+- Sequence gaps: 0
+- Duplicate deliveries: 0
 
-Start the backend:
+Result: PASSED
 
-    cd backend
-    npm run dev
+### Steady-State Broadcast Results
 
-In a separate terminal:
+- Expected deliveries: 13
+- Complete deliveries: 13
+- Successful ball receptions: 650
+- Deliveries within one-second spread: 13/13
+- Maximum broadcast spread: 77 ms
+- Average broadcast spread: 28.08 ms
+- P95 broadcast spread: 77 ms
+- Estimated P95 delivery latency: 747 ms
+- Missing deliveries: 0
+- Sequence gaps: 0
+- Duplicate deliveries: 0
+- Connection errors: 0
+- Unexpected closures: 0
 
-    cd backend
-    node scripts/loadTest.js
+Result: PASSED
 
-## Limitations
+### Overall Result
 
-This test measures the arrival-time spread across
-50 local WebSocket clients, rather than absolute
-end-to-end network latency.
+Both replay and steady-state broadcast tests passed.
 
-Production latency, long-duration stability and
-multi-instance scalability require separate tests.
+A total of 1,100 successful ball receptions were
+verified across the two evaluated phases.
+
+### Engineering Findings
+
+The initial production test combined connection startup
+and live broadcast measurements.
+
+The improved test separates these phases using a
+connection readiness barrier and sequence boundaries.
+
+The results support connection startup and replay
+overlap as contributors to the initial timing anomaly.
+
+No production backend changes were required.
+
+### Limitations
+
+Broadcast spread measures the difference between the
+earliest and latest client reception times.
+
+Estimated delivery latency depends on database
+timestamps and client clock synchronization.
+
+This short-duration, single-location, single-instance
+test does not establish maximum end-to-end latency,
+long-term availability or multi-instance scalability.
+
+Render free-tier inactivity shutdown remains a
+deployment limitation.
