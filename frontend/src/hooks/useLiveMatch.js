@@ -69,12 +69,15 @@ const [connectionVersion, setConnectionVersion] = useState(0);
 
                 setMatch(currentMatch);
 
-                // Load complete history on the initial connection.
-                // Reconnect using the last received sequence.
-                if (lastSeq === null) {
+                // Load bounded recent history on the first connection.
+// Reconnect using the exact last received sequence.
+if (lastSeq === null) {
 
-                    lastSeq = 0;
-                }
+    lastSeq = Math.max(
+        0,
+        currentMatch.current_seq - 1000
+    );
+}
 
                 const url = new URL(WS_URL);
 

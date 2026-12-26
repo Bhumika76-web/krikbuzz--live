@@ -9,10 +9,56 @@ const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
+if (process.env.TRUST_PROXY === "1") {
+
+    app.set("trust proxy", 1);
+}
+
 app.use(helmet());
 
+const allowedOrigins = (
+    process.env.CLIENT_URL ||
+    "http://localhost:5173"
+)
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
 app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173"
+
+    origin(origin, callback) {
+
+        // Allow server-to-server requests,
+        // PowerShell and automated API tests.
+        if (!origin) {
+
+            return callback(null, true);
+        }
+
+        if (allowedOrigins.includes(origin)) {
+
+            return callback(null, true);
+        }
+
+        const error = new Error(
+            "Origin not allowed"
+        );
+
+        error.status = 403;
+
+        return callback(error);
+    },
+
+    methods: [
+        "GET",
+        "POST",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization"
+    ]
 }));
 
 app.use(express.json({

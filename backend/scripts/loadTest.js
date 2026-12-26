@@ -3,8 +3,13 @@ const WebSocket = require("ws");
 const CLIENT_COUNT = 50;
 const TEST_DURATION = 30000;
 
-const API_URL = "http://localhost:5000/api";
-const WS_URL = "ws://localhost:5000/ws";
+const API_URL =
+    process.env.LOAD_TEST_API_URL ||
+    "http://localhost:5000/api";
+
+const WS_URL =
+    process.env.LOAD_TEST_WS_URL ||
+    "ws://localhost:5000/ws";
 
 const clients = [];
 const deliveries = new Map();
