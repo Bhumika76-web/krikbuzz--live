@@ -195,7 +195,7 @@ export default function Leaderboard({
 
                             <p className="text-xs text-muted">
 
-                                {player.correct ?? 0} correct
+                                {player.correct_predictions ?? 0} correct
 
                             </p>
 

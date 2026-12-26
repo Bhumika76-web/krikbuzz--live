@@ -109,3 +109,15 @@ ADD COLUMN IF NOT EXISTS ai_commentary TEXT;
 ALTER TABLE balls
 ADD COLUMN IF NOT EXISTS ai_commentary_status
 VARCHAR(20) NOT NULL DEFAULT 'pending';
+
+CREATE INDEX IF NOT EXISTS idx_balls_pending_ai
+ON balls(created_at, id)
+WHERE ai_commentary_status = 'pending';
+
+CREATE INDEX IF NOT EXISTS idx_balls_match_over
+ON balls(
+    match_id,
+    match_cycle,
+    innings,
+    over_number
+);

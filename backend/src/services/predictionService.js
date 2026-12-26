@@ -1,6 +1,10 @@
 
 const pool = require("../db");
 
+const {
+    isInningsComplete
+} = require("./cricketEngine");
+
 const BUCKETS = ["0-5", "6-10", "11+"];
 
 function createError(message, status) {
@@ -72,6 +76,26 @@ async function submitPrediction(
         if (match.status !== "live") {
             throw createError("Match is not live", 409);
         }
+
+        if (isInningsComplete(match)) {
+
+    throw createError(
+        "This innings has already finished",
+        409
+    );
+}
+
+if (
+    match.innings === 2 &&
+    match.first_innings_score !== null &&
+    match.runs > match.first_innings_score
+) {
+
+    throw createError(
+        "The target has already been achieved",
+        409
+    );
+}
 
         if (innings !== match.innings) {
             throw createError(

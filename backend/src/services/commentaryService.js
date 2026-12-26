@@ -4,13 +4,15 @@ const { generateText } = require("./geminiService");
 
 const { matchEvents } = require("./matchService");
 
-const queue = [];
-
-const MAX_QUEUE_SIZE = 100;
-
 const BATCH_SIZE = 10;
 
 const BATCH_INTERVAL = 15000;
+
+const MAX_RETRY_DELAY = 300000;
+
+let consecutiveFailures = 0;
+
+let retryAfter = 0;
 
 let processing = false;
 let timer = null;
@@ -181,15 +183,36 @@ ${JSON.stringify(facts)}
 
 async function processQueue() {
 
-    if (processing || queue.length === 0) {
+    if (processing || Date.now() < retryAfter) {
         return;
     }
 
     processing = true;
 
-    const batch = queue.splice(0, BATCH_SIZE);
-
     try {
+
+        const pending = await pool.query(`
+            SELECT *
+            FROM balls
+            WHERE ai_commentary_status = 'pending'
+            ORDER BY created_at ASC, id ASC
+            LIMIT $1
+        `, [BATCH_SIZE]);
+
+        if (pending.rows.length === 0) {
+
+            consecutiveFailures = 0;
+            return;
+        }
+
+        const batch = pending.rows.map(ball => ({
+            ...ball,
+            matchId: ball.match_id,
+            overs:
+                Math.floor(ball.legal_balls_after / 6) +
+                "." +
+                (ball.legal_balls_after % 6)
+        }));
 
         const generated = await generateBatch(batch);
 
@@ -200,18 +223,25 @@ async function processQueue() {
                     entry.seq === ball.seq
             );
 
-            if (!item) {
-                continue;
-            }
-
             let commentary;
 
             try {
+
                 commentary = renderCommentary(
                     ball,
-                    item.style
+                    item?.style
                 );
+
             } catch {
+
+                await pool.query(`
+                    UPDATE balls
+                    SET ai_commentary_status = 'fallback'
+                    WHERE match_id = $1
+                      AND seq = $2
+                      AND ai_commentary_status = 'pending'
+                `, [ball.matchId, ball.seq]);
+
                 continue;
             }
 
@@ -221,6 +251,7 @@ async function processQueue() {
                     ai_commentary_status = 'generated'
                 WHERE match_id = $1
                   AND seq = $2
+                  AND ai_commentary_status = 'pending'
                 RETURNING seq
             `, [
                 ball.matchId,
@@ -245,11 +276,25 @@ async function processQueue() {
             );
         }
 
+        consecutiveFailures = 0;
+        retryAfter = 0;
+
     } catch (error) {
+
+        consecutiveFailures++;
+
+        const delay = Math.min(
+            BATCH_INTERVAL *
+                2 ** Math.min(consecutiveFailures, 5),
+            MAX_RETRY_DELAY
+        );
+
+        retryAfter = Date.now() + delay;
 
         console.error(
             "[AI COMMENTARY] Batch failed:",
-            error.status || error.message
+            error.status || error.message,
+            `Retrying after ${delay / 1000}s`
         );
 
     } finally {
@@ -258,27 +303,12 @@ async function processQueue() {
     }
 }
 
-function enqueueCommentary(ball) {
-
-    if (queue.length >= MAX_QUEUE_SIZE) {
-
-        console.warn(
-            "[AI COMMENTARY] Queue full; using fallback"
-        );
-
-        return;
-    }
-
-    queue.push(ball);
-}
 
 function startCommentaryWorker() {
 
     if (timer) {
         return;
     }
-
-    matchEvents.on("ball", enqueueCommentary);
 
     timer = setInterval(() => {
 
@@ -288,17 +318,19 @@ function startCommentaryWorker() {
 
     timer.unref();
 
-    console.log("AI commentary worker started");
+    void processQueue();
+
+    console.log("Persistent AI commentary worker started");
 }
 
 function stopCommentaryWorker() {
 
     if (timer) {
+
         clearInterval(timer);
+
         timer = null;
     }
-
-    matchEvents.off("ball", enqueueCommentary);
 }
 
 module.exports = {

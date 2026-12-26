@@ -17,6 +17,26 @@ const {
 } = require("./cricketEngine");
 
 const matchEvents = new EventEmitter();
+const simulationQueues = new Map();
+
+const BOWLING_LINEUPS = {
+
+    India: [
+        "Jasprit Bumrah",
+        "Arshdeep Singh",
+        "Hardik Pandya",
+        "Kuldeep Yadav",
+        "Ravindra Jadeja"
+    ],
+
+    Australia: [
+        "Mitchell Starc",
+        "Josh Hazlewood",
+        "Pat Cummins",
+        "Adam Zampa",
+        "Marcus Stoinis"
+    ]
+};
 
 function serializeMatch(match) {
     return {
@@ -75,7 +95,7 @@ async function getBalls(matchId, since = 0) {
     return result.rows.map(serializeBall);
 }
 
-async function simulateBall(matchId) {
+async function simulateBallTransaction(matchId) {
     const client = await pool.connect();
     let event;
     let releaseError;
@@ -140,7 +160,9 @@ async function simulateBall(matchId) {
                 : match.team_a;
 
         const battingPlayers = TEAMS[battingTeam];
-        const bowlingPlayers = TEAMS[bowlingTeam];
+        const bowlingPlayers =
+    BOWLING_LINEUPS[bowlingTeam] ||
+    TEAMS[bowlingTeam].slice(-5);
 
         const delivery = generateDelivery();
 
@@ -151,7 +173,7 @@ async function simulateBall(matchId) {
             battingPlayers[match.striker_index];
 
         const bowler =
-            bowlingPlayers[6 + (over % 5)];
+    bowlingPlayers[over % bowlingPlayers.length];
 
         const seq = match.current_seq + 1;
 
@@ -380,6 +402,31 @@ if (settlement && settlement.settledCount > 0) {
 }
 
 return event;
+}
+
+function simulateBall(matchId) {
+
+    const previous =
+        simulationQueues.get(matchId) ||
+        Promise.resolve();
+
+    const current = previous
+        .catch(() => {})
+        .then(() => simulateBallTransaction(matchId));
+
+    simulationQueues.set(matchId, current);
+
+    function cleanup() {
+
+        if (simulationQueues.get(matchId) === current) {
+
+            simulationQueues.delete(matchId);
+        }
+    }
+
+    current.then(cleanup, cleanup);
+
+    return current;
 }
 
 module.exports = {
