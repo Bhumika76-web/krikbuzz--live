@@ -5,6 +5,10 @@ const app = require("./app");
 const pool = require("./db");
 
 const {
+    startCommentaryWorker
+} = require("./services/commentaryService");
+
+const {
     initializeWebSocket
 } = require("./websocket/wsServer");
 
@@ -75,7 +79,9 @@ async function startServer() {
                 `Krikbuzz Live server running on port ${PORT}`
             );
 
-            startSimulator("demo");
+            startCommentaryWorker();
+
+startSimulator("demo");
         });
 
     } catch (error) {
