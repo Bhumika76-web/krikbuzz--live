@@ -1,298 +1,247 @@
-import { useEffect, useState } from "react";
-
-import { Link } from "react-router-dom";
+import { useState } from "react";
 
 import {
-    Activity,
-    LogOut,
-    ShieldCheck,
     Radio,
-    LoaderCircle
+    LoaderCircle,
+    AlertCircle,
+    Sparkles,
+    WifiOff
 } from "lucide-react";
 
-import useAuth from "../hooks/useAuth";
+import Navbar from "../components/layout/Navbar";
 
-import {
-    matchAPI,
-    getErrorMessage
-} from "../services/api";
+import LiveScoreCard from "../components/match/LiveScoreCard";
+
+import Commentary from "../components/match/Commentary";
+
+import Scorecard from "../components/match/Scorecard";
+
+import MatchInsights from "../components/match/MatchInsights";
+
+import useLiveMatch from "../hooks/useLiveMatch";
+
+import useAuth from "../hooks/useAuth";
 
 export default function Dashboard() {
 
     const {
-        user,
-        logout,
-        isAdmin,
-        loading: authLoading,
-        sessionError
-    } = useAuth();
+        match,
+        balls,
+        connection,
+        loading,
+        error
+    } = useLiveMatch("demo");
 
-    const [matches, setMatches] = useState([]);
+    const { sessionError } = useAuth();
 
-    const [loading, setLoading] = useState(true);
-
-    const [error, setError] = useState("");
-
-    useEffect(() => {
-
-        let active = true;
-
-        async function fetchMatches() {
-
-            try {
-
-                const response = await matchAPI.getMatches();
-
-                if (active) {
-
-                    setMatches(response.data.matches || []);
-                }
-
-            } catch (err) {
-
-                if (active) {
-
-                    setError(getErrorMessage(err));
-                }
-
-            } finally {
-
-                if (active) setLoading(false);
-            }
-        }
-
-        fetchMatches();
-
-        return () => {
-            active = false;
-        };
-
-    }, []);
+    const [activeTab, setActiveTab] = useState("commentary");
 
     return (
 
         <main className="min-h-screen bg-background">
 
-            <header className="border-b border-border bg-surface">
+            <Navbar connection={connection} />
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
-                    <Link
-                        to="/"
-                        className="flex items-center gap-2"
-                    >
+                <section className="mb-8">
 
-                        <div className="bg-primary text-background p-2 rounded-lg">
+                    <div className="flex items-center gap-2 text-primary text-xs font-bold tracking-widest">
 
-                            <Activity size={22} />
+                        <Radio size={15} />
 
-                        </div>
-
-                        <span className="text-xl font-black">
-
-                            krikbuzz<span className="text-primary">live.</span>
-
-                        </span>
-
-                    </Link>
-
-                    <div className="flex items-center gap-3">
-
-                        {authLoading ? (
-
-                            <span className="text-muted text-sm">
-                                Loading session...
-                            </span>
-
-                        ) : user ? (
-
-                            <>
-
-                                {isAdmin && (
-
-                                    <span className="flex items-center gap-1 text-ai text-xs">
-
-                                        <ShieldCheck size={16} />
-
-                                        Admin
-
-                                    </span>
-                                )}
-
-                                <span className="text-sm max-w-36 truncate">
-
-                                    {user.name}
-
-                                </span>
-
-                                <button
-                                    onClick={logout}
-                                    className="border border-border hover:bg-panel rounded-lg px-3 py-2 flex items-center gap-2 text-sm"
-                                >
-
-                                    <LogOut size={16} />
-
-                                    Logout
-
-                                </button>
-
-                            </>
-
-                        ) : (
-
-                            <>
-
-                                <Link
-                                    to="/login"
-                                    className="text-sm text-muted hover:text-white"
-                                >
-                                    Sign in
-                                </Link>
-
-                                <Link
-                                    to="/signup"
-                                    className="bg-primary text-background px-4 py-2 rounded-lg text-sm font-bold"
-                                >
-                                    Join now
-                                </Link>
-
-                            </>
-                        )}
+                        THE LIVE EXPERIENCE
 
                     </div>
 
-                </div>
+                    <h1 className="text-3xl sm:text-5xl font-black tracking-tight mt-4">
 
-            </header>
+                        The game never stops.
 
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+                    </h1>
 
-                <p className="flex items-center gap-2 text-primary text-xs font-bold tracking-widest">
+                    <p className="text-muted text-sm sm:text-base mt-3">
 
-                    <Radio size={16} />
+                        Your front-row seat to every delivery.
 
-                    MATCH CENTRE
+                    </p>
 
-                </p>
-
-                <h1 className="text-4xl font-black mt-4">
-
-                    Cricket. Uninterrupted.
-
-                </h1>
-
-                <p className="text-muted mt-3">
-
-                    Follow the action, one ball at a time.
-
-                </p>
+                </section>
 
                 {sessionError && (
 
                     <p
                         role="alert"
-                        className="text-amber-300 mt-5 text-sm"
+                        className="text-amber-300 text-sm mb-5"
                     >
+
                         {sessionError}
+
                     </p>
                 )}
 
-                {loading && (
+                {connection !== "connected" && (
 
-                    <div className="flex items-center gap-3 text-muted mt-8">
+                    <div
+                        role="status"
+                        className="mb-5 flex items-center gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-amber-300 text-sm"
+                    >
 
-                        <LoaderCircle className="animate-spin" />
+                        <WifiOff size={18} />
 
-                        Loading matches...
+                        {connection === "connecting"
+
+                            ? "Connecting to live match..."
+
+                            : "Live connection interrupted. Reconnecting automatically..."}
 
                     </div>
                 )}
 
                 {error && (
 
-                    <p role="alert" className="text-live mt-8">
+                    <div
+                        role="alert"
+                        className="mb-5 flex items-center gap-3 bg-live/10 border border-live/20 rounded-xl p-4 text-rose-300 text-sm"
+                    >
+
+                        <AlertCircle size={18} />
+
                         {error}
+
+                    </div>
+                )}
+
+                {loading && !match && (
+
+                    <div className="py-24 flex justify-center items-center gap-3 text-muted">
+
+                        <LoaderCircle className="animate-spin text-primary" />
+
+                        Loading match centre...
+
+                    </div>
+                )}
+
+                {!loading && !match && !error && (
+
+                    <p className="py-12 text-center text-muted">
+
+                        No live match is available.
+
                     </p>
                 )}
 
-                {!loading && !error && matches.length === 0 && (
+                {match && (
 
-                    <p className="text-muted mt-8">
-                        No matches available right now.
-                    </p>
+                    <>
+
+                        <LiveScoreCard
+                            match={match}
+                            balls={balls}
+                        />
+
+                        <div className="grid lg:grid-cols-3 gap-6 mt-7">
+
+                            <section className="lg:col-span-2 min-w-0">
+
+                                <div className="flex items-center gap-2 border-b border-border mb-5">
+
+                                    {[
+                                        {
+                                            id: "commentary",
+                                            label: "Commentary"
+                                        },
+                                        {
+                                            id: "scorecard",
+                                            label: "Scorecard"
+                                        }
+
+                                    ].map((tab) => (
+
+                                        <button
+                                            key={tab.id}
+                                            onClick={() => setActiveTab(tab.id)}
+                                            aria-pressed={activeTab === tab.id}
+                                            className={`px-4 py-3 text-sm font-semibold border-b-2 transition-colors ${
+
+                                                activeTab === tab.id
+
+                                                    ? "border-primary text-primary"
+
+                                                    : "border-transparent text-muted hover:text-white"
+
+                                            }`}
+                                        >
+
+                                            {tab.label}
+
+                                        </button>
+                                    ))}
+
+                                </div>
+
+                                {activeTab === "commentary" ? (
+
+                                    <Commentary balls={balls} />
+
+                                ) : (
+
+                                    <Scorecard
+                                        match={match}
+                                        balls={balls}
+                                    />
+                                )}
+
+                            </section>
+
+                            <aside className="space-y-5 min-w-0">
+
+                                <MatchInsights
+                                    match={match}
+                                    balls={balls}
+                                />
+
+                                <section className="rounded-2xl bg-ai/5 border border-ai/20 p-5">
+
+                                    <div className="flex items-center gap-2 text-ai">
+
+                                        <Sparkles size={19} />
+
+                                        <h2 className="font-semibold">
+
+                                            AI-powered cricket
+
+                                        </h2>
+
+                                    </div>
+
+                                    <p className="text-muted text-sm mt-3 leading-relaxed">
+
+                                        AI-assisted commentary is generated
+                                        from recorded match events without
+                                        interrupting the live score feed.
+
+                                    </p>
+
+                                </section>
+
+                            </aside>
+
+                        </div>
+
+                    </>
                 )}
 
-                <div className="grid md:grid-cols-2 gap-5 mt-8">
+                <footer className="border-t border-border mt-12 pt-6 pb-4 flex justify-between flex-wrap gap-3 text-xs text-muted">
 
-                    {matches.map((match) => (
+                    <p>Krikbuzz Live · Every ball. Every moment.</p>
 
-                        <article
-                            key={match.id}
-                            className="bg-panel border border-border rounded-2xl p-6"
-                        >
+                    <p>Simulated cricket · Real-time technology</p>
 
-                            <div className="flex items-center justify-between">
+                </footer>
 
-                                <span className="text-live text-xs font-bold uppercase">
-
-                                    ● {match.status}
-
-                                </span>
-
-                                <span className="text-muted text-xs">
-
-                                    T20 · Simulated match
-
-                                </span>
-
-                            </div>
-
-                            <h2 className="text-xl font-bold mt-5">
-
-                                {match.team_a} vs {match.team_b}
-
-                            </h2>
-
-                            <p className="text-muted text-sm mt-5">
-
-                                {match.battingTeam}
-
-                            </p>
-
-                            <div className="flex items-end gap-3 mt-1">
-
-                                <span className="text-5xl font-black">
-
-                                    {match.runs}/{match.wickets}
-
-                                </span>
-
-                                <span className="text-muted pb-1">
-
-                                    ({match.overs} ov)
-
-                                </span>
-
-                            </div>
-
-                            <div className="border-t border-border mt-5 pt-4 flex justify-between text-sm">
-
-                                <span className="text-muted">
-                                    Current run rate
-                                </span>
-
-                                <span className="text-primary font-bold">
-                                    {match.runRate}
-                                </span>
-
-                            </div>
-
-                        </article>
-                    ))}
-
-                </div>
-
-            </section>
+            </div>
 
         </main>
     );
