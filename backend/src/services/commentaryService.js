@@ -8,7 +8,7 @@ const queue = [];
 
 const MAX_QUEUE_SIZE = 100;
 
-const BATCH_SIZE = 5;
+const BATCH_SIZE = 10;
 
 const BATCH_INTERVAL = 15000;
 
