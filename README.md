@@ -693,6 +693,7 @@ cannot be guaranteed on the current free infrastructure.
 
 ---
 
+
 ## 🤖 AI-Assisted Development
 
 AI tools were used during development for architectural
@@ -707,6 +708,14 @@ for question classification, chat moderation and commentary
 style selection.
 
 A detailed development AI usage log is maintained separately.
+
+
+## 📚 Project Documentation
+
+- [System Architecture](ARCHITECTURE.md)
+- [AI Usage and Development Transparency](AI_USAGE.md)
+- [Load Testing Report](docs/load-test-results.md)
+- [Production Functionality Report](docs/production-test-results.md)
 
 ---
 
@@ -725,3 +734,4 @@ Built for the Full Stack Developer Build Challenge — December 2026.
 ---
 
 ### Krikbuzz Live — Every Ball. Every Moment.
+
